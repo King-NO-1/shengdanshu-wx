@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<title>雪夜星愿 · 纯净剧场</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #02040c; overflow: hidden; color: #f1f5ff; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #02040c; }
+  video { width: 100%; height: 100%; object-fit: contain; display: block; background: #02040c; }
+  #btn { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 16px 30px; border-radius: 999px; border: 1px solid rgba(255,221,160,.55); background: rgba(7,19,33,.88); color: #ffdda0; font-size: 18px; letter-spacing: .12em; z-index: 10; box-shadow: 0 0 40px rgba(255,190,80,.25); }
+  #btn[hidden] { display: none; }
+  #sound { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 9px 20px; border-radius: 999px; background: rgba(7,19,33,.72); border: 1px solid rgba(196,219,250,.3); color: #f1f5ff; font-size: 14px; z-index: 9; text-decoration: none; }
+  #sound[hidden] { display: none; }
+  #tip { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(220,230,255,.55); z-index: 5; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <video id="v" playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" preload="auto" poster="poster.jpg"></video>
+</div>
+<button id="btn" hidden>▶ 点击播放</button>
+<a id="sound" href="javascript:void(0)" hidden>🔇 已静音播放 · 点这里开声音</a>
+<div id="tip"></div>
+
+<script>
+(function () {
+  var v = document.getElementById('v');
+  var btn = document.getElementById('btn');
+  var sound = document.getElementById('sound');
+  var tip = document.getElementById('tip');
+
+  // 同源 GitHub Pages 优先，失败再回退到 CDN
+  var sources = [
+    './video.mp4',
+    'https://cdn.jsdelivr.net/gh/King-NO-1/shengdanshu-wx@main/video.mp4',
+    'https://fastly.jsdelivr.net/gh/King-NO-1/shengdanshu-wx@main/video.mp4'
+  ];
+  var si = 0;
+
+  function loadSource() {
+    v.src = sources[si];
+    v.load();
+  }
+
+  function showStart() {
+    btn.hidden = false;
+  }
+
+  btn.onclick = function () {
+    btn.hidden = true;
+    v.muted = false;
+    v.volume = 1;
+    var p = v.play();
+    if (p && p.catch) p.catch(function () { v.muted = true; v.play(); updateSoundBtn(); });
+    updateSoundBtn();
+  };
+
+  function updateSoundBtn() {
+    sound.hidden = !(!v.muted || btn.hidden === false);
+    if (!v.muted) sound.hidden = true;
+  }
+
+  sound.onclick = function () {
+    v.muted = false;
+    v.volume = 1;
+    sound.hidden = true;
+    v.play();
+  };
+
+  v.addEventListener('error', function () {
+    if (si < sources.length - 1) {
+      si++;
+      loadSource();
+      tryPlay();
+    } else {
+      showStart();
+      btn.textContent = '重新加载视频';
+    }
+  });
+
+  function tryPlay() {
+    v.muted = false;
+    var p = v.play();
+    if (!p || !p.then) return;
+    p.then(function () {
+      btn.hidden = true;
+      sound.hidden = true;
+    }).catch(function () {
+      // 自动有声播放被浏览器拦截，退为静音自动播放，并提示可开声音
+      v.muted = true;
+      var p2 = v.play();
+      if (p2 && p2.then) {
+        p2.then(function () {
+          btn.hidden = true;
+          sound.hidden = false;
+        }).catch(function () {
+          showStart();
+        });
+      } else {
+        showStart();
+      }
+    });
+  }
+
+  loadSource();
+  tryPlay();
+})();
+</script>
+</body>
+</html>
